@@ -17,5 +17,9 @@ export async function apiRequest(endpoint, options = {}) {
     headers
   });
 
+  if (response.status === 401 && token) {
+    localStorage.removeItem("token");
+    window.dispatchEvent(new Event("auth-expired"));
+  }
   return response;
 }

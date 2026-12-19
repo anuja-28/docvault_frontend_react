@@ -1,13 +1,22 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Login from "./components/Login";
 import Dashboard from "./components/Dashboard";
-
 
 function App() {
 
   const [isLoggedIn, setIsLoggedIn] = useState(
     !!localStorage.getItem("token")
   );
+
+  useEffect(() => {
+    const handleAuthExpired = () => setIsLoggedIn(false);
+
+    window.addEventListener("auth-expired", handleAuthExpired);
+
+    return () => {
+      window.removeEventListener("auth-expired", handleAuthExpired);
+    };
+  }, []);
 
   return (
     <div>
@@ -16,7 +25,6 @@ function App() {
         <Login onLogin={() => setIsLoggedIn(true)} />
       )}
 
-
       {isLoggedIn && (
         <Dashboard
           onLogout={() => {
@@ -24,7 +32,9 @@ function App() {
             setIsLoggedIn(false);
           }}
         />
-      )}    </div>
+      )}
+
+    </div>
   );
 }
 
