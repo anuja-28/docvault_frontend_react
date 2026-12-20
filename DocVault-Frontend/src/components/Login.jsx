@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "../styles/Login.css";
 
-function Login({ onLogin }) {
+function Login({ onLogin, onShowRegister, successMessage }) {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,8 +56,12 @@ function Login({ onLogin }) {
           <h2>Welcome back</h2>
 
           <p className="login-subtitle">
+              {successMessage && (
+            <p className="login-success">{successMessage}</p>
+          )}
             Sign in to access your documents
           </p>
+        
 
           <div className="form-group">
             <label>Email</label>
@@ -109,7 +113,7 @@ function Login({ onLogin }) {
           </button>
 
           <p className="register-text">
-            Don't have an account? <span>Register</span>
+            Don't have an account? <span onClick={onShowRegister}>Register</span>
           </p>
 
         </div>

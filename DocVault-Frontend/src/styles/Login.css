@@ -135,3 +135,9 @@
   color: #dc2626;
   font-size: 13px;
 }
+
+.login-success {
+  margin: -10px 0 18px;
+  color: #16a34a;
+  font-size: 13px;
+}
