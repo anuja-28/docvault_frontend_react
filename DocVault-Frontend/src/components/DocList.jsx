@@ -7,16 +7,34 @@ function DocList() {
   const [documents, setDocuments] = useState([]);
   const [preview, setPreview] = useState(null);
 
-  useEffect(() => {
-    loadDocuments();
-  }, []);
+  const [editDoc, setEditDoc] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editFile, setEditFile] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-  const loadDocuments = async () => {
-    const response = await apiRequest("/api/docs/list");
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadDocuments(search);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const loadDocuments = async (query = search) => {
+    const trimmed = query.trim();
+
+    const endpoint = trimmed
+      ? `/api/docs/search?str=${encodeURIComponent(trimmed)}`
+      : "/api/docs/list";
+
+    const response = await apiRequest(endpoint);
 
     if (!response.ok) {
       return;
     }
+
     const data = await response.json();
     setDocuments(data);
   };
@@ -112,17 +130,78 @@ function DocList() {
     setPreview(null);
   };
 
+  const openEdit = (doc) => {
+    setEditDoc(doc);
+    setEditTitle(doc.title);
+    setEditFile(null);
+  };
+
+  const closeEdit = () => {
+    setEditDoc(null);
+    setEditTitle("");
+    setEditFile(null);
+  };
+
+  const handleUpdate = async () => {
+    if (!editTitle.trim()) {
+      alert("Title cannot be empty.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("title", editTitle.trim());
+
+    if (editFile) {
+      formData.append("file", editFile);
+    }
+
+    setSaving(true);
+
+    try {
+      const response = await apiRequest(`/api/docs/update/${editDoc.documentId}`, {
+        method: "PUT",
+        body: formData
+      });
+
+      if (!response.ok) {
+        const message = await response.text();
+        alert(message || "Update failed.");
+        return;
+      }
+
+      closeEdit();
+      loadDocuments();
+    } catch (error) {
+      alert("Update failed. The file may be too large (max 10MB) or the server is not reachable.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="card shadow-sm border-0">
 
-      <div className="card-header bg-white px-4 py-3">
+      <div className="card-header bg-white px-4 py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
         <h5 className="mb-0">My Documents</h5>
+
+        <input
+          type="search"
+          className="form-control"
+          style={{ maxWidth: "280px" }}
+          placeholder="Search by title..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </div>
 
       {documents.length === 0 ? (
         <div className="card-body text-center text-secondary py-5">
           <i className="fas fa-file-alt fa-2x mb-3"></i>
-          <p className="mb-0">No documents uploaded yet.</p>
+          <p className="mb-0">
+            {search.trim()
+              ? "No documents match your search."
+              : "No documents uploaded yet."}
+          </p>
         </div>
       ) : (
         <div className="table-responsive">
@@ -153,6 +232,13 @@ function DocList() {
                         onClick={() => handlePreview(doc)}
                       >
                         <i className="fas fa-eye"></i>
+                      </button>
+                      <button
+                        className="btn btn-sm btn-warning"
+                        title="Edit"
+                        onClick={() => openEdit(doc)}
+                      >
+                        <i className="fas fa-pen"></i>
                       </button>
                       <button
                         className="btn btn-sm btn-primary"
@@ -227,8 +313,73 @@ function DocList() {
         </>
       )}
 
+
+
+      {/* edit modal */}
+
+      {editDoc && (
+        <>
+          <div className="modal d-block" tabIndex="-1" onClick={closeEdit}>
+            <div
+              className="modal-dialog modal-dialog-centered"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-content">
+
+                <div className="modal-header">
+                  <h5 className="modal-title">Edit document</h5>
+                  <button type="button" className="btn-close" onClick={closeEdit}></button>
+                </div>
+
+                <div className="modal-body">
+
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold">Title</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="form-label fw-semibold">Replace file (optional)</label>
+                    <input
+                      type="file"
+                      className="form-control"
+                      onChange={(e) => setEditFile(e.target.files[0] || null)}
+                    />
+                    <div className="form-text">
+                      Current file: {editDoc.originalFileName}. Leave empty to keep it.
+                    </div>
+                  </div>
+
+                </div>
+
+                <div className="modal-footer">
+                  <button className="btn btn-outline-secondary" onClick={closeEdit}>
+                    Cancel
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    onClick={handleUpdate}
+                    disabled={saving}
+                  >
+                    {saving ? "Saving..." : "Save changes"}
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          </div>
+          <div className="modal-backdrop show"></div>
+        </>
+      )}
+
     </div>
   );
 }
+
 
 export default DocList;
