@@ -39,12 +39,29 @@ function DocList() {
     setDocuments(data);
   };
 
+  const getDownloadName = (doc) => {
+  const original = doc.originalFileName || "";
+  const dot = original.lastIndexOf(".");
+  const extension = dot >= 0 ? original.substring(dot) : "";
+  const title = (doc.title || "").trim();
+
+  if (!title) {
+    return original;
+  }
+
+  if (extension && title.toLowerCase().endsWith(extension.toLowerCase())) {
+    return title;
+  }
+
+  return title + extension;
+};
+
   const handleDownload = async (doc) => {
     try {
       const response = await apiRequest(`/api/docs/download/${doc.documentId}`);
 
       if (!response.ok) {
-        showError("Download failed");
+        alert("Download failed.");
         return;
       }
 
@@ -53,17 +70,19 @@ function DocList() {
 
       const link = document.createElement("a");
       link.href = url;
-      link.download = doc.originalFileName || doc.title;
+      link.download = getDownloadName(doc);
       link.click();
 
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      showError("Download failed", "Please try again.");
+      alert("Download failed. Please try again.");
     }
   };
 
   const handleDelete = async (doc) => {
-    const confirmed = await confirmDelete(doc.title);
+    const confirmed = window.confirm(
+      `Delete "${doc.title}"? This cannot be undone.`
+    );
 
     if (!confirmed) {
       return;
@@ -76,16 +95,15 @@ function DocList() {
 
       if (!response.ok) {
         const message = await response.text();
-        showError("Delete failed", message);
+        alert(message || "Delete failed.");
         return;
       }
 
       setDocuments((prevDocs) =>
         prevDocs.filter((d) => d.documentId !== doc.documentId)
       );
-      showSuccess("Document deleted");
     } catch (error) {
-      showError("Delete failed", "Please try again.");
+      alert("Delete failed. Please try again.");
     }
   };
 
@@ -101,7 +119,7 @@ function DocList() {
     const type = doc.fileType || "";
 
     if (!canPreview(type)) {
-      showWarning("Preview not available", "Please download this file instead.");
+      alert("Preview is not available for this file type. Please download it instead.");
       return;
     }
 
@@ -109,7 +127,7 @@ function DocList() {
       const response = await apiRequest(`/api/docs/download/${doc.documentId}`);
 
       if (!response.ok) {
-        showError("Preview failed");
+        alert("Preview failed.");
         return;
       }
 
@@ -119,7 +137,7 @@ function DocList() {
 
       setPreview({ url, type, name: doc.title });
     } catch (error) {
-      showError("Preview failed", "Please try again.");
+      alert("Preview failed. Please try again.");
     }
   };
 
@@ -313,8 +331,6 @@ function DocList() {
         </>
       )}
 
-
-
       {/* edit modal */}
 
       {editDoc && (
@@ -380,6 +396,5 @@ function DocList() {
     </div>
   );
 }
-
 
 export default DocList;
